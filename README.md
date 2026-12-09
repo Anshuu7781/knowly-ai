@@ -1,0 +1,30 @@
+# Knowly AI
+
+A local-first personal knowledge assistant for chatting with your PDF documents. It extracts text by page, builds semantic embeddings with Sentence Transformers + FAISS, and generates source-grounded Gemini answers with page citations.
+
+## Quick start
+
+1. Install Python 3.11 or 3.12, then create and activate a virtual environment: `py -3.12 -m venv .venv`
+2. Install dependencies: `.venv\\Scripts\\pip install -r requirements.txt`
+3. Copy `.env.example` to `.env`, then set `GEMINI_API_KEY`.
+4. Run: `.venv\\Scripts\\streamlit run app.py`
+
+The first upload downloads the local embedding model. Files, the vector index, and the SQLite database stay in `data/` and are ignored by Git.
+
+`GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`; you can override it in `.env` with another model available to your Gemini API project.
+
+## MVP scope
+
+- PDF validation and text extraction with page metadata
+- Overlapping text chunks, local embeddings, and FAISS similarity search
+- Gemini answers constrained to retrieved passages
+- Page-level source cards and durable local chat history
+- Clear messages for empty/scanned PDFs, duplicate uploads, oversized files, absent API keys, and LLM failures
+
+## Project layout
+
+`src/document_processing` handles PDF ingestion; `src/embeddings` and `src/vector_database` perform retrieval; `src/llm` and `src/rag` produce grounded responses; `src/database` persists local state.
+
+## Tests
+
+Run `python -m unittest discover -s tests`.

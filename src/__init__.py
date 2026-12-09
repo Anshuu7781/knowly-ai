@@ -1,0 +1,1 @@
+"""Knowly AI application package."""
