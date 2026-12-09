@@ -304,6 +304,10 @@ if documents:
         ), key="selected_document",
     )
     selected_document_id = None if selected_document == all_documents_option else selected_document
+    if selected_document_id:
+        st.caption("Gemini receives the full selected document for each answer.")
+    else:
+        st.caption("All-documents mode finds the most relevant passages across your library.")
 else:
     selected_document_id = None
     st.markdown(

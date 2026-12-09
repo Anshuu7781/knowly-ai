@@ -30,7 +30,16 @@ def ingest_document(filename: str, contents: bytes, scope_id: str) -> dict:
         if not chunks:
             raise ValueError("No usable text chunks were created from this PDF.")
         vectors = embed_texts([chunk.text for chunk in chunks])
-        metadata = [{"document_id": document_id, "filename": safe_name, "page_number": chunk.page_number, "text": chunk.text} for chunk in chunks]
+        metadata = [
+            {
+                "document_id": document_id,
+                "filename": safe_name,
+                "page_number": chunk.page_number,
+                "chunk_number": chunk.chunk_number,
+                "text": chunk.text,
+            }
+            for chunk in chunks
+        ]
         FaissStore(scope_id).add(vectors, metadata)
         add_document(document_id, safe_name, str(document_path), len(pages), len(chunks), scope_id)
         return {"filename": safe_name, "pages": len(pages), "chunks": len(chunks)}

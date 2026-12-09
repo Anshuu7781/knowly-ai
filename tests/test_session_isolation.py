@@ -11,11 +11,11 @@ class SessionIsolationTests(unittest.TestCase):
         answer_question("What is in my document?", "a" * 32)
         retrieve.assert_called_once_with("What is in my document?", "a" * 32, document_id=None)
 
-    @patch("src.rag.pipeline.retrieve")
-    def test_answer_can_be_scoped_to_one_document(self, retrieve):
-        retrieve.return_value = []
+    @patch("src.rag.pipeline.retrieve_document")
+    def test_selected_document_sends_every_chunk_to_the_model(self, retrieve_document):
+        retrieve_document.return_value = []
         answer_question("What is in this document?", "a" * 32, "document-123")
-        retrieve.assert_called_once_with("What is in this document?", "a" * 32, document_id="document-123")
+        retrieve_document.assert_called_once_with("a" * 32, "document-123")
 
 
 if __name__ == "__main__":

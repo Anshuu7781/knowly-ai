@@ -48,5 +48,14 @@ class FaissStore:
         ]
         return results[:limit]
 
+    def all_for_document(self, document_id: str) -> list[dict]:
+        """Return one document's chunks in reading order for full-document chat."""
+        metadata = self._load_metadata()
+        chunks = [item for item in metadata if item["document_id"] == document_id]
+        return sorted(
+            chunks,
+            key=lambda item: (item["page_number"], item.get("chunk_number", 0)),
+        )
+
     def _load_metadata(self) -> list[dict]:
         return json.loads(self.metadata_path.read_text(encoding="utf-8")) if self.metadata_path.exists() else []
