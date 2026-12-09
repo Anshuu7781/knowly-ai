@@ -1,0 +1,3 @@
+[server]
+# Keep Streamlit's browser-side uploader in sync with Knowly's 20 MB validation.
+maxUploadSize = 20
