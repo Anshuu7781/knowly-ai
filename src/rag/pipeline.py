@@ -5,8 +5,8 @@ from src.llm.prompts import build_prompt
 from .citations import unique_citations
 
 
-def answer_question(question: str) -> tuple[str, list[dict]]:
-    results = retrieve(question)
+def answer_question(question: str, scope_id: str) -> tuple[str, list[dict]]:
+    results = retrieve(question, scope_id)
     if not results:
         return "I don't have any indexed document content yet. Upload a PDF first.", []
     context = "\n\n".join(

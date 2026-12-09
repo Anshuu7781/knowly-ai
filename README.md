@@ -20,6 +20,11 @@ The first upload downloads the local embedding model. Files, the vector index, a
 - Gemini answers constrained to retrieved passages
 - Page-level source cards and durable local chat history
 - Clear messages for empty/scanned PDFs, duplicate uploads, oversized files, absent API keys, and LLM failures
+- Per-browser-session document, vector-index, and chat-history isolation for shared deployments
+
+## Deployment privacy note
+
+Each visitor receives an isolated temporary library, so documents and conversations are not shown to other visitors in the app. The deployed app still sends retrieved passages to Gemini to answer questions and uses temporary server storage, which may be cleared on a restart. Do not upload highly sensitive documents to a public demo. A production release needs authentication plus per-user managed storage and a database.
 
 ## Project layout
 

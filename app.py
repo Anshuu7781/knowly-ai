@@ -1,6 +1,7 @@
 import json
 import re
 import zlib
+from uuid import uuid4
 from datetime import datetime
 from html import escape
 
@@ -241,8 +242,10 @@ def page_head(title, subtitle):
 # ----------------------------------------------------------------------------
 st.session_state.setdefault("page", PAGES[0])
 st.session_state.setdefault("upload_nonce", 0)
+st.session_state.setdefault("library_id", uuid4().hex)
+library_id = st.session_state["library_id"]
 
-documents = list_documents()
+documents = list_documents(library_id)
 total_pages = sum(int(d["page_count"] or 0) for d in documents)
 
 with st.sidebar:
@@ -258,7 +261,7 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     st.markdown(
-        '<div class="side-note" style="margin-top:1rem">Files stay on this computer, inside this project.</div>',
+        '<div class="side-note" style="margin-top:1rem"><b>Session-isolated library</b><br>Other visitors cannot see your documents. Files may be cleared when the app restarts.</div>',
         unsafe_allow_html=True,
     )
 
@@ -271,7 +274,7 @@ if page == "Dashboard":
         "<p>Add your PDFs and Knowly answers from their text, with the exact pages shown next to every answer.</p></div>",
         unsafe_allow_html=True,
     )
-    questions_asked = sum(1 for message in list_messages() if message["role"] == "user")
+    questions_asked = sum(1 for message in list_messages(library_id) if message["role"] == "user")
     if documents:
         st.markdown(
             f'<p class="tally"><b>{len(documents)}</b> {"document" if len(documents) == 1 else "documents"} on the shelf, '
@@ -329,7 +332,7 @@ elif page == "My Documents":
             result = None
             with st.spinner("Reading pages and building the search index…"):
                 try:
-                    result = ingest_pdf(uploaded.name, uploaded.getvalue())
+                    result = ingest_pdf(uploaded.name, uploaded.getvalue(), library_id)
                 except Exception as exc:
                     st.error(str(exc))
             if result:
@@ -379,7 +382,7 @@ else:
     if not question:
         question = st.session_state.pop("pending_question", None)
 
-    history = list_messages()
+    history = list_messages(library_id)
 
     if not documents:
         st.markdown(
@@ -405,17 +408,17 @@ else:
                 st.markdown(sources_html(saved), unsafe_allow_html=True)
 
     if question:
-        add_message("user", question)
+        add_message("user", question, library_id)
         with st.chat_message("user"):
             st.markdown(question)
         with st.chat_message("assistant"):
             with st.spinner("Searching your documents…"):
                 try:
-                    answer, citations = answer_question(question)
+                    answer, citations = answer_question(question, library_id)
                     st.markdown(answer)
                     if citations:
                         st.markdown(sources_html(citations), unsafe_allow_html=True)
-                    add_message("assistant", answer, citations_json(citations))
+                    add_message("assistant", answer, library_id, citations_json(citations))
                 except GeminiNotConfiguredError as exc:
                     st.warning(str(exc))
                 except Exception as exc:
