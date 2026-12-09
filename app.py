@@ -135,6 +135,8 @@ button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visib
 [data-testid="stChatInput"] textarea { color: var(--text); }
 [data-testid="stChatInput"]:focus-within { border-color: var(--hl); box-shadow: 0 0 0 3px rgba(243, 211, 74, .16); }
 .sources-label { color: var(--muted); font-size: .86rem; margin: 1rem 0 .15rem; }
+.source-name { display: inline-flex; align-items: center; margin: .45rem .45rem .1rem 0; padding: .5rem .75rem;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: .9rem; }
 .slip { display: flex; margin: .5rem 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .slip-page { flex: 0 0 auto; min-width: 3.7rem; padding: .55rem .5rem; background: var(--hl); color: var(--hl-ink);
     display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--display); }
@@ -196,14 +198,7 @@ def go(page_name):
 
 
 def citation_html(citation):
-    return (
-        '<div class="slip">'
-        f'<div class="slip-page"><small>page</small><strong>{escape(str(citation["page_number"]))}</strong></div>'
-        '<div class="slip-body">'
-        f'<div class="slip-file">{escape(str(citation["filename"]))}</div>'
-        f'<div class="slip-text"><mark>{escape(str(citation["snippet"]))}…</mark></div>'
-        "</div></div>"
-    )
+    return f'<span class="source-name">📄 {escape(str(citation["filename"]))}</span>'
 
 
 def sources_html(citations):
@@ -255,15 +250,6 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     page = st.radio("Navigate", PAGES, key="page", label_visibility="collapsed")
-    st.divider()
-    st.markdown(
-        f'<div class="side-note"><b>{plural(len(documents), "document")}</b><br>{total_pages} pages indexed</div>',
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        '<div class="side-note" style="margin-top:1rem"><b>Session-isolated library</b><br>Other visitors cannot see your documents. Files may be cleared when the app restarts.</div>',
-        unsafe_allow_html=True,
-    )
 
 # ----------------------------------------------------------------------------
 # Dashboard
@@ -372,11 +358,22 @@ elif page == "My Documents":
 # Chat
 # ----------------------------------------------------------------------------
 else:
-    if documents:
-        subtitle = f"Answers draw on {plural(len(documents), 'document')} and link back to the page they came from."
-    else:
-        subtitle = "Answers link back to the page they came from."
-    page_head("Chat with AI", subtitle)
+    page_head("Chat with AI", "Choose one document to focus your answers, or search your complete library.")
+
+    document_ids = [document["id"] for document in documents]
+    all_documents_option = "__all_documents__"
+    if document_ids and st.session_state.get("selected_document") not in document_ids + [all_documents_option]:
+        st.session_state["selected_document"] = document_ids[0]
+    selected_document = st.selectbox(
+        "Choose a document to chat with",
+        options=document_ids + [all_documents_option],
+        format_func=lambda value: "All documents" if value == all_documents_option else next(
+            document["filename"] for document in documents if document["id"] == value
+        ),
+        key="selected_document",
+        disabled=not documents,
+    )
+    selected_document_id = None if selected_document == all_documents_option else selected_document
 
     question = st.chat_input("Ask your documents anything…", disabled=not documents)
     if not question:
@@ -414,7 +411,7 @@ else:
         with st.chat_message("assistant"):
             with st.spinner("Searching your documents…"):
                 try:
-                    answer, citations = answer_question(question, library_id)
+                    answer, citations = answer_question(question, library_id, selected_document_id)
                     st.markdown(answer)
                     if citations:
                         st.markdown(sources_html(citations), unsafe_allow_html=True)

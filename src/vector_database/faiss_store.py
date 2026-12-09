@@ -29,14 +29,24 @@ class FaissStore:
         faiss.write_index(index, str(self.index_path))
         self.metadata_path.write_text(json.dumps(existing + metadata, ensure_ascii=False), encoding="utf-8")
 
-    def search(self, query_vector: np.ndarray, limit: int = 4) -> list[dict]:
+    def search(self, query_vector: np.ndarray, limit: int = 4, document_id: str | None = None) -> list[dict]:
         import faiss
         if not self.index_path.exists():
             return []
         index = faiss.read_index(str(self.index_path))
-        scores, positions = index.search(np.ascontiguousarray(query_vector.reshape(1, -1), dtype="float32"), min(limit, index.ntotal))
+        # Metadata filtering is not native to IndexFlatIP. Search the session
+        # library first, then retain only the selected document when requested.
+        candidate_count = index.ntotal if document_id else min(limit, index.ntotal)
+        scores, positions = index.search(
+            np.ascontiguousarray(query_vector.reshape(1, -1), dtype="float32"), candidate_count
+        )
         metadata = self._load_metadata()
-        return [{**metadata[position], "score": float(score)} for score, position in zip(scores[0], positions[0]) if position >= 0]
+        results = [
+            {**metadata[position], "score": float(score)}
+            for score, position in zip(scores[0], positions[0])
+            if position >= 0 and (document_id is None or metadata[position]["document_id"] == document_id)
+        ]
+        return results[:limit]
 
     def _load_metadata(self) -> list[dict]:
         return json.loads(self.metadata_path.read_text(encoding="utf-8")) if self.metadata_path.exists() else []
