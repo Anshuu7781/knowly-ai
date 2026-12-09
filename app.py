@@ -16,11 +16,6 @@ st.set_page_config(page_title="Knowly AI", page_icon="🔖", layout="wide", init
 initialise_database()
 
 SPINE_COLOURS = ["#1f4f52", "#7b5a2b", "#3c4f73", "#56653a", "#5d3f5e", "#7a3b34"]
-SUGGESTIONS = [
-    "Summarise the main points",
-    "What are the key dates and figures?",
-    "List any action items or decisions",
-]
 LIMIT_MB = max(1, round(MAX_UPLOAD_BYTES / (1024 * 1024)))
 
 # ----------------------------------------------------------------------------
@@ -98,10 +93,11 @@ button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visib
 [data-testid="stWidgetLabel"] p { font-family: var(--mono); font-size: .78rem; color: var(--muted); }
 [data-testid="stFileUploaderDropzone"] { position: relative; background: rgba(13, 20, 32, .8); border: 1px dashed #2b4263; border-radius: 10px; }
 [data-testid="stFileUploaderDropzoneInstructions"] { display: none; }
-[data-testid="stFileUploaderDropzone"]::before, [data-testid="stFileUploaderDropzone"]::after {
+[data-testid="stFileUploaderDropzone"]::before {
     content: ""; position: absolute; width: 14px; height: 14px; border: 0 solid var(--cyan); pointer-events: none; }
 [data-testid="stFileUploaderDropzone"]::before { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 10px; }
-[data-testid="stFileUploaderDropzone"]::after { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 10px; }
+[data-testid="stFileUploaderDropzone"]::after { content: "Drop a file here, or choose one from your device"; position: absolute; left: 180px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-family: var(--mono); font-size: .82rem; pointer-events: none; }
 [data-baseweb="select"] > div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
     font-family: var(--mono); font-size: .9rem; }
 [data-baseweb="select"] > div:focus-within { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56, 225, 255, .15); }
@@ -169,6 +165,7 @@ button[kind="secondary"]:hover, button[data-testid="stBaseButton-secondary"]:hov
 @media (max-width: 720px) {
     .block-container { padding: 1.2rem 1rem 7rem; }
     .hero { padding-top: 2rem; }
+    [data-testid="stFileUploaderDropzone"]::after { left: 145px; font-size: .72rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .hero h1::after { animation: none; }
@@ -317,13 +314,6 @@ else:
     )
 
 history = list_messages(library_id)
-if documents and not history:
-    st.caption("Try one of these, or type your own question below.")
-    for suggestion in SUGGESTIONS:
-        st.button(
-            suggestion, key=f"suggest_{suggestion}",
-            on_click=lambda s=suggestion: st.session_state.update(pending_question=s),
-        )
 
 for message in history:
     with st.chat_message(message["role"]):
