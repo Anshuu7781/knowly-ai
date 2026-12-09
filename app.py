@@ -12,10 +12,9 @@ from src.services import ingest_pdf
 from src.rag.pipeline import answer_question, citations_json
 from src.llm.gemini_client import GeminiNotConfiguredError
 
-st.set_page_config(page_title="Knowly AI", page_icon="🔖", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Knowly AI", page_icon="🔖", layout="wide", initial_sidebar_state="collapsed")
 initialise_database()
 
-PAGES = ["Dashboard", "My Documents", "Chat with AI"]
 SPINE_COLOURS = ["#1f4f52", "#7b5a2b", "#3c4f73", "#56653a", "#5d3f5e", "#7a3b34"]
 SUGGESTIONS = [
     "Summarise the main points",
@@ -26,150 +25,155 @@ LIMIT_MB = max(1, round(MAX_UPLOAD_BYTES / (1024 * 1024)))
 
 # ----------------------------------------------------------------------------
 # Styling
-# Palette: night spruce #0c1a1d, shelf panel #132529, rule #284147,
-#          paper #eee9dc, mist #93a9a7, highlighter #f3d34a
-# Type:    Fraunces (display + spines), Newsreader (reading), Hanken Grotesk (UI)
+# Palette: ink #060a11, panel #0d1420, rule #1f2e45, text #e6edf7,
+#          muted #7f93ad, cyan #38e1ff, mint #4dffb0
+# Type:    Chakra Petch (display), IBM Plex Sans (reading), JetBrains Mono (console UI)
 # ----------------------------------------------------------------------------
 STYLE = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
-    --bg: #0c1a1d;
-    --side: #09151a;
-    --panel: #132529;
-    --panel-2: #183036;
-    --line: #284147;
-    --text: #eee9dc;
-    --muted: #93a9a7;
-    --hl: #f3d34a;
-    --hl-ink: #1a1704;
-    --display: 'Fraunces', Georgia, 'Times New Roman', serif;
-    --reading: 'Newsreader', Georgia, serif;
-    --ui: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --bg: #060a11;
+    --panel: #0d1420;
+    --panel-2: #121c2c;
+    --line: #1f2e45;
+    --text: #e6edf7;
+    --muted: #7f93ad;
+    --cyan: #38e1ff;
+    --cyan-ink: #031318;
+    --mint: #4dffb0;
+    --display: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+    --ui: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
-html, body, .stApp { background: var(--bg); color: var(--text); font-family: var(--ui); }
-::selection { background: var(--hl); color: var(--hl-ink); }
-#MainMenu, footer, .stDeployButton { visibility: hidden; display: none; }
+html, body { background: var(--bg); }
+.stApp {
+    color: var(--text); font-family: var(--ui); background-color: var(--bg);
+    background-image:
+        radial-gradient(900px 420px at 15% -8%, rgba(56, 225, 255, .12), transparent 70%),
+        linear-gradient(rgba(130, 170, 220, .05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(130, 170, 220, .05) 1px, transparent 1px);
+    background-size: auto, 44px 44px, 44px 44px;
+    background-attachment: fixed;
+}
+::selection { background: var(--cyan); color: var(--cyan-ink); }
+#MainMenu, footer, .stDeployButton, [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { visibility: hidden; display: none; }
 header[data-testid="stHeader"] { background: transparent; }
-.block-container { max-width: 1040px; padding: 2.4rem 2rem 6rem; }
-[data-testid="stMarkdownContainer"] p, .stApp label { color: var(--text); }
-[data-testid="stCaptionContainer"], .stCaption { color: var(--muted); }
-button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visible {
-    outline: 2px solid var(--hl); outline-offset: 2px;
-}
+.block-container { max-width: 940px; padding: 1.8rem 2rem 7rem; }
+[data-testid="stMarkdownContainer"] p { color: var(--text); }
+[data-testid="stCaptionContainer"], .stCaption { color: var(--muted); font-family: var(--mono); font-size: .8rem; }
+a { color: var(--cyan); }
+button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: #22344f; border-radius: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
 
-/* ---------- Sidebar ---------- */
-[data-testid="stSidebar"] { background: var(--side); border-right: 1px solid var(--line); }
-.brand { display: flex; align-items: center; gap: .65rem; padding: .4rem .3rem 1.1rem; }
-.brand-mark { width: 15px; height: 24px; background: var(--hl);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%); }
-.brand-name { font-family: var(--display); font-size: 1.55rem; font-weight: 600; letter-spacing: -.02em; }
-.brand-tag { color: var(--muted); font-size: .86rem; padding: 0 .3rem 1.2rem; margin-top: -.9rem; }
-[data-testid="stSidebar"] [role="radiogroup"] { gap: .15rem; }
-[data-testid="stSidebar"] [role="radiogroup"] label { width: 100%; padding: .6rem .85rem; border-radius: 10px; cursor: pointer; }
-[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child { display: none; }
-[data-testid="stSidebar"] [role="radiogroup"] label p { font-weight: 500; font-size: .98rem; color: var(--muted); }
-[data-testid="stSidebar"] [role="radiogroup"] label:hover p { color: var(--text); }
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--hl); }
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p { color: var(--text); }
-.side-note { color: var(--muted); font-size: .86rem; line-height: 1.5; padding: 0 .3rem; }
-.side-note b { color: var(--text); font-weight: 600; }
+/* ---------- Top bar ---------- */
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+    padding: .3rem 0 1rem; border-bottom: 1px solid var(--line); }
+.logo { display: flex; align-items: center; gap: .65rem; font-family: var(--mono); font-weight: 600; font-size: 1rem; letter-spacing: -.01em; }
+.logo-mark { position: relative; width: 22px; height: 22px; border: 2px solid var(--cyan); border-radius: 6px;
+    box-shadow: 0 0 14px rgba(56, 225, 255, .45); }
+.logo-mark::after { content: ""; position: absolute; inset: 4px; background: var(--cyan); border-radius: 2px; }
+.chips { display: flex; gap: .5rem; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: .4rem; font-family: var(--mono); font-size: .76rem; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 6px; padding: .28rem .6rem; background: rgba(13, 20, 32, .75); }
+.chip b { color: var(--text); font-weight: 500; }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: #4a5b75; }
+.chip.live .dot { background: var(--mint); box-shadow: 0 0 8px var(--mint); }
+.chip.live b { color: var(--mint); }
 
-/* ---------- Headings ---------- */
-.hero { padding: 1.6rem 0 .6rem; max-width: 780px; }
-.hero h1, .page-head h1 { font-family: var(--display); font-weight: 600; color: var(--text);
-    letter-spacing: -.025em; padding: 0; margin: 0; font-optical-sizing: auto; }
-.hero h1 { font-size: clamp(2.4rem, 5.4vw, 4rem); line-height: 1.04; margin-bottom: 1.1rem; }
-.hero p { color: var(--muted); font-size: 1.15rem; line-height: 1.55; max-width: 34em; margin: 0; }
-.page-head { padding: .4rem 0 1.4rem; }
-.page-head h1 { font-size: 2.5rem; line-height: 1.1; }
-.page-head p { color: var(--muted); font-size: 1.03rem; margin: .55rem 0 0; max-width: 40em; }
-.section-title { font-family: var(--display); font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em;
-    margin: 2.2rem 0 1rem; color: var(--text); }
-.tally { font-size: 1.05rem; color: var(--muted); margin: .4rem 0 1.2rem; }
-.tally b { font-family: var(--display); font-size: 1.25rem; font-weight: 600; color: var(--text); }
+/* ---------- Hero ---------- */
+.hero { padding: 2.8rem 0 1.4rem; }
+.hero h1 { font-family: var(--display); font-weight: 600; color: var(--text); font-size: clamp(2.3rem, 5.6vw, 3.9rem);
+    line-height: 1.05; letter-spacing: -.02em; margin: 0 0 1rem; padding: 0; }
+.hero h1::after { content: ""; display: inline-block; width: .5em; height: .09em; margin-left: .14em;
+    background: var(--cyan); box-shadow: 0 0 14px rgba(56, 225, 255, .7); animation: blink 1.1s steps(1) infinite; }
+.hero p { color: var(--muted); font-size: 1.08rem; line-height: 1.55; max-width: 36em; margin: 0; }
+@keyframes blink { 50% { opacity: 0; } }
 
-/* ---------- Bookshelf ---------- */
-.shelf { display: flex; align-items: flex-end; gap: 6px; padding: 14px 18px 0; overflow-x: auto;
-    border-bottom: 10px solid #1e3a3f; border-radius: 6px 6px 3px 3px;
-    background: linear-gradient(180deg, transparent 0%, rgba(19, 37, 41, .7) 100%); }
-.spine { flex: 0 0 auto; width: 46px; height: var(--h); background: var(--c); border-top: 4px solid rgba(243, 211, 74, .6);
-    border-radius: 4px 4px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    padding: .75rem 0 .65rem; color: #f6f1e3;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), inset 7px 0 9px -7px rgba(0, 0, 0, .45);
-    transition: transform .15s ease; }
-.spine:hover { transform: translateY(-8px); }
-.spine-title { writing-mode: vertical-rl; font-family: var(--display); font-size: .93rem; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis; max-height: calc(var(--h) - 62px); }
-.spine-pages { font-size: .72rem; opacity: .78; }
-.shelf-empty { border: 1.5px dashed var(--line); border-radius: 14px; padding: 2.2rem 1.6rem; background: rgba(19, 37, 41, .5); }
-.shelf-empty b { font-family: var(--display); font-size: 1.25rem; font-weight: 600; display: block; margin-bottom: .3rem; }
-.shelf-empty span { color: var(--muted); }
-.shelf-more { color: var(--muted); font-size: .9rem; margin-top: .8rem; }
+/* ---------- Controls ---------- */
+[data-testid="stWidgetLabel"] p { font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+[data-testid="stFileUploaderDropzone"] { position: relative; background: rgba(13, 20, 32, .8); border: 1px dashed #2b4263; border-radius: 10px; }
+[data-testid="stFileUploaderDropzone"]::before, [data-testid="stFileUploaderDropzone"]::after {
+    content: ""; position: absolute; width: 14px; height: 14px; border: 0 solid var(--cyan); pointer-events: none; }
+[data-testid="stFileUploaderDropzone"]::before { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 10px; }
+[data-testid="stFileUploaderDropzone"]::after { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 10px; }
+[data-baseweb="select"] > div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+    font-family: var(--mono); font-size: .9rem; }
+[data-baseweb="select"] > div:focus-within { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56, 225, 255, .15); }
+[data-baseweb="popover"] [role="listbox"], [data-baseweb="menu"] { background: var(--panel-2); }
+[role="option"] { font-family: var(--mono); font-size: .88rem; }
+[role="option"]:hover, [role="option"][aria-selected="true"] { background: rgba(56, 225, 255, .1); }
+[data-testid="stAlert"] { border-radius: 8px; }
+[data-testid="stSpinner"] { font-family: var(--mono); color: var(--muted); }
 
-/* ---------- How it works ---------- */
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
-.step { border-top: 1px solid var(--line); padding-top: .9rem; }
-.step-n { font-family: var(--display); font-size: 1.6rem; color: var(--hl); line-height: 1; }
-.step-t { font-weight: 600; margin: .55rem 0 .25rem; }
-.step-d { color: var(--muted); font-size: .94rem; line-height: 1.5; }
-
-/* ---------- Library rows ---------- */
-.lib-head, .lib-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) 80px 100px 120px; gap: 1rem; align-items: center; }
-.lib-head { color: var(--muted); font-size: .82rem; padding: 0 .2rem .55rem; border-bottom: 1px solid var(--line); }
-.lib-row { padding: .85rem .2rem; border-bottom: 1px solid rgba(40, 65, 71, .6); }
-.lib-swatch { width: 10px; height: 34px; border-radius: 2px; }
-.lib-name { font-family: var(--display); font-size: 1.08rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lib-num, .lib-date { color: var(--muted); font-size: .94rem; }
-.lib-num { text-align: right; }
+button[kind="primary"], button[data-testid="stBaseButton-primary"] {
+    background: var(--cyan); border: 1px solid var(--cyan); color: var(--cyan-ink); border-radius: 8px; padding: .55rem 1rem;
+    font-family: var(--mono); font-size: .88rem; transition: box-shadow .15s ease, background .15s ease; }
+button[kind="primary"] p, button[data-testid="stBaseButton-primary"] p { color: var(--cyan-ink); font-family: var(--mono); font-weight: 600; }
+button[kind="primary"]:hover, button[data-testid="stBaseButton-primary"]:hover {
+    background: #6aeaff; border-color: #6aeaff; color: var(--cyan-ink); box-shadow: 0 0 22px rgba(56, 225, 255, .4); }
+button[kind="primary"]:disabled, button[data-testid="stBaseButton-primary"]:disabled {
+    background: var(--panel-2); border-color: var(--line); box-shadow: none; opacity: 1; }
+button[kind="primary"]:disabled p, button[data-testid="stBaseButton-primary"]:disabled p { color: var(--muted); }
+button[kind="secondary"], button[data-testid="stBaseButton-secondary"] {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+    font-family: var(--mono); font-size: .85rem; }
+button[kind="secondary"] p, button[data-testid="stBaseButton-secondary"] p { font-family: var(--mono); font-size: .85rem; }
+button[kind="secondary"] p::before, button[data-testid="stBaseButton-secondary"] p::before { content: "› "; color: var(--cyan); }
+button[kind="secondary"]:hover, button[data-testid="stBaseButton-secondary"]:hover {
+    background: var(--panel-2); border-color: var(--cyan); color: var(--text); }
 
 /* ---------- Chat ---------- */
-[data-testid="stChatMessage"] { background: transparent; padding: .9rem 0; }
-[data-testid="stChatMessage"]:has([data-testid*="user" i]) { background: var(--panel); border-radius: 14px; padding: .9rem 1.1rem; margin: .6rem 0; }
-[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] p { font-family: var(--reading); font-size: 1.13rem; line-height: 1.65; }
+[data-testid="stChatMessage"] { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.15rem; margin: .65rem 0; }
+[data-testid="stChatMessage"]:has([data-testid*="assistant" i]) { border-left: 3px solid var(--mint); }
+[data-testid="stChatMessage"]:has([data-testid*="user" i]) { background: var(--panel-2); border-left: 3px solid var(--cyan); }
+[data-testid*="Avatar" i] { border-radius: 6px; }
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] li { font-family: var(--ui); font-size: 1rem; line-height: 1.65; }
+[data-testid="stChatMessage"] h1, [data-testid="stChatMessage"] h2, [data-testid="stChatMessage"] h3 { font-family: var(--display); letter-spacing: -.01em; }
+[data-testid="stMarkdownContainer"] code { font-family: var(--mono); background: var(--panel-2); color: var(--cyan);
+    border: 1px solid var(--line); border-radius: 4px; padding: .05em .35em; font-size: .88em; }
+[data-testid="stMarkdownContainer"] pre code { border: 0; color: var(--text); }
 [data-testid="stBottom"] > div, [data-testid="stBottomBlockContainer"] { background: var(--bg); }
-[data-testid="stChatInput"] { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+[data-testid="stChatInput"] { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 [data-testid="stChatInput"] > div { background: transparent; }
-[data-testid="stChatInput"] textarea { color: var(--text); }
-[data-testid="stChatInput"]:focus-within { border-color: var(--hl); box-shadow: 0 0 0 3px rgba(243, 211, 74, .16); }
-.sources-label { color: var(--muted); font-size: .86rem; margin: 1rem 0 .15rem; }
-.source-name { display: inline-flex; align-items: center; margin: .45rem .45rem .1rem 0; padding: .5rem .75rem;
-    background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--text); font-size: .9rem; }
-.slip { display: flex; margin: .5rem 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.slip-page { flex: 0 0 auto; min-width: 3.7rem; padding: .55rem .5rem; background: var(--hl); color: var(--hl-ink);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--display); }
-.slip-page small { font-family: var(--ui); font-size: .68rem; font-weight: 600; }
-.slip-page strong { font-size: 1.4rem; line-height: 1.05; font-weight: 600; }
-.slip-body { padding: .7rem .95rem; min-width: 0; }
-.slip-file { font-weight: 600; font-size: .88rem; color: var(--text); }
-.slip-text { margin-top: .25rem; color: #cfd8d4; font-size: .92rem; line-height: 1.55; }
-.slip-text mark { background: rgba(243, 211, 74, .2); color: inherit; padding: .05em .15em; border-radius: 3px;
-    -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.empty-chat { border: 1.5px dashed var(--line); border-radius: 14px; padding: 2rem 1.6rem; margin-bottom: 1rem; background: rgba(19, 37, 41, .5); }
-.empty-chat b { font-family: var(--display); font-size: 1.25rem; font-weight: 600; display: block; margin-bottom: .3rem; }
-.empty-chat span { color: var(--muted); }
+[data-testid="stChatInput"] textarea { color: var(--text); font-family: var(--ui); }
+[data-testid="stChatInput"]:focus-within { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(56, 225, 255, .15), 0 0 26px rgba(56, 225, 255, .12); }
 
-/* ---------- Widgets ---------- */
-button[kind="primary"], button[data-testid="stBaseButton-primary"] {
-    background: var(--hl); border: 0; color: var(--hl-ink); font-weight: 600; border-radius: 10px; padding: .55rem 1.2rem; }
-button[kind="primary"] p, button[data-testid="stBaseButton-primary"] p { color: var(--hl-ink); font-weight: 600; }
-button[kind="primary"]:hover, button[data-testid="stBaseButton-primary"]:hover { background: #f8de6a; color: var(--hl-ink); }
-button[kind="primary"]:disabled, button[data-testid="stBaseButton-primary"]:disabled { opacity: .4; }
-button[kind="secondary"], button[data-testid="stBaseButton-secondary"] {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 999px; color: var(--text); }
-button[kind="secondary"]:hover, button[data-testid="stBaseButton-secondary"]:hover { border-color: var(--hl); color: var(--text); }
-[data-testid="stFileUploaderDropzone"] { background: var(--panel); border: 1.5px dashed var(--line); border-radius: 14px; }
-[data-testid="stAlert"] { border-radius: 12px; }
+.sources-label { color: var(--muted); font-family: var(--mono); font-size: .78rem; margin: 1rem 0 .2rem; }
+.sources-label::before { content: "// "; color: var(--cyan); }
+.source-name { display: inline-flex; align-items: center; margin: .4rem .45rem .1rem 0; padding: .4rem .7rem;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 6px; color: var(--text);
+    font-family: var(--mono); font-size: .8rem; }
+.empty-chat, .shelf-empty { border: 1px dashed #2b4263; border-radius: 10px; padding: 2rem 1.6rem; margin-bottom: 1rem; background: rgba(13, 20, 32, .6); }
+.empty-chat b, .shelf-empty b { font-family: var(--display); font-size: 1.25rem; font-weight: 600; display: block; margin-bottom: .3rem; }
+.empty-chat span, .shelf-empty span { color: var(--muted); }
+
+/* ---------- Document spines (used by shelf_html) ---------- */
+.shelf { display: flex; align-items: flex-end; gap: 6px; padding: 14px 18px 0; overflow-x: auto; border-bottom: 3px solid var(--cyan);
+    box-shadow: 0 10px 24px -14px rgba(56, 225, 255, .5); }
+.spine { flex: 0 0 auto; width: 46px; height: var(--h); background: var(--c); border-top: 3px solid var(--cyan);
+    border-radius: 4px 4px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: .75rem 0 .65rem; color: #eaf6fb; transition: transform .15s ease; }
+.spine:hover { transform: translateY(-8px); }
+.spine-title { writing-mode: vertical-rl; font-family: var(--mono); font-size: .8rem; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; max-height: calc(var(--h) - 62px); }
+.spine-pages { font-family: var(--mono); font-size: .7rem; opacity: .8; }
+.shelf-more { color: var(--muted); font-family: var(--mono); font-size: .8rem; margin-top: .8rem; }
 
 @media (max-width: 720px) {
-    .block-container { padding: 1.4rem 1rem 6rem; }
-    .steps { grid-template-columns: 1fr; }
-    .lib-head, .lib-row { grid-template-columns: 10px minmax(0, 1fr) 70px; }
-    .lib-head > :nth-child(4), .lib-head > :nth-child(5), .lib-row > :nth-child(4), .lib-row > :nth-child(5) { display: none; }
+    .block-container { padding: 1.2rem 1rem 7rem; }
+    .hero { padding-top: 2rem; }
 }
-@media (prefers-reduced-motion: reduce) { .spine { transition: none; } .spine:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .hero h1::after { animation: none; }
+    .spine { transition: none; }
+    .spine:hover { transform: none; }
+}
 </style>
 """
 st.markdown(STYLE, unsafe_allow_html=True)
@@ -233,190 +237,112 @@ def page_head(title, subtitle):
 
 
 # ----------------------------------------------------------------------------
-# State and sidebar
+# One-page workspace
 # ----------------------------------------------------------------------------
-st.session_state.setdefault("page", PAGES[0])
 st.session_state.setdefault("upload_nonce", 0)
 st.session_state.setdefault("library_id", uuid4().hex)
 library_id = st.session_state["library_id"]
-
 documents = list_documents(library_id)
-total_pages = sum(int(d["page_count"] or 0) for d in documents)
 
-with st.sidebar:
-    st.markdown(
-        '<div class="brand"><div class="brand-mark"></div><div class="brand-name">Knowly</div></div>'
-        '<div class="brand-tag">Your personal knowledge assistant</div>',
-        unsafe_allow_html=True,
-    )
-    page = st.radio("Navigate", PAGES, key="page", label_visibility="collapsed")
+status_chip = (
+    '<span class="chip live"><span class="dot"></span><b>ready</b></span>'
+    if documents
+    else '<span class="chip"><span class="dot"></span><b>waiting for a PDF</b></span>'
+)
 
-# ----------------------------------------------------------------------------
-# Dashboard
-# ----------------------------------------------------------------------------
-if page == "Dashboard":
-    st.markdown(
-        '<div class="hero"><h1>Ask your documents. Get the page it came from.</h1>'
-        "<p>Add your PDFs and Knowly answers from their text, with the exact pages shown next to every answer.</p></div>",
-        unsafe_allow_html=True,
-    )
-    questions_asked = sum(1 for message in list_messages(library_id) if message["role"] == "user")
-    if documents:
-        st.markdown(
-            f'<p class="tally"><b>{len(documents)}</b> {"document" if len(documents) == 1 else "documents"} on the shelf, '
-            f'<b>{total_pages}</b> pages indexed, <b>{questions_asked}</b> '
-            f'{"question" if questions_asked == 1 else "questions"} asked.</p>',
-            unsafe_allow_html=True,
-        )
-        st.button("Ask a question", type="primary", on_click=go, args=("Chat with AI",))
-        st.markdown('<div class="section-title">On your shelf</div>', unsafe_allow_html=True)
-        st.markdown(shelf_html(documents), unsafe_allow_html=True)
-    else:
-        st.markdown(
-            '<div class="shelf-empty"><b>Your shelf is empty</b>'
-            "<span>Add a PDF and it will appear here as a book you can ask questions about.</span></div>",
-            unsafe_allow_html=True,
-        )
-        st.write("")
-        st.button("Add your first PDF", type="primary", on_click=go, args=("My Documents",))
-        st.markdown('<div class="section-title">How it works</div>', unsafe_allow_html=True)
-        st.markdown(
-            '<div class="steps">'
-            f'<div class="step"><div class="step-n">1</div><div class="step-t">Add a PDF</div>'
-            f'<div class="step-d">Upload a text-based PDF up to {LIMIT_MB} MB.</div></div>'
-            '<div class="step"><div class="step-n">2</div><div class="step-t">Let Knowly index it</div>'
-            '<div class="step-d">It reads every page and splits the text into searchable sections.</div></div>'
-            '<div class="step"><div class="step-n">3</div><div class="step-t">Ask in plain language</div>'
-            '<div class="step-d">Each answer shows the pages it was drawn from.</div></div>'
-            "</div>",
-            unsafe_allow_html=True,
-        )
+st.markdown(
+    '<div class="topbar">'
+    '<div class="logo"><span class="logo-mark"></span>knowly.ai</div>'
+    '<div class="chips">'
+    f'{status_chip}'
+    f'<span class="chip">documents <b>{len(documents)}</b></span>'
+    '</div></div>'
+    '<div class="hero"><h1>Chat with your documents.</h1>'
+    f'<p>Add text-based PDFs up to {LIMIT_MB} MB, choose a document, and ask anything.</p></div>',
+    unsafe_allow_html=True,
+)
 
-# ----------------------------------------------------------------------------
-# My Documents
-# ----------------------------------------------------------------------------
-elif page == "My Documents":
-    page_head(
-        "My documents",
-        f"Add text-based PDFs up to {LIMIT_MB} MB. Scanned PDFs need OCR, which is not supported yet.",
-    )
-    flash = st.session_state.pop("flash", None)
-    if flash:
-        st.success(flash)
+flash = st.session_state.pop("flash", None)
+if flash:
+    st.success(flash)
 
+upload_column, action_column = st.columns([4, 1], vertical_alignment="bottom")
+with upload_column:
     uploaded = st.file_uploader(
-        "Choose a PDF",
-        type=["pdf"],
-        label_visibility="collapsed",
-        key=f"uploader_{st.session_state['upload_nonce']}",
+        "Add a PDF to your library", type=["pdf"], key=f"uploader_{st.session_state['upload_nonce']}"
     )
-    process = st.button("Add to library", type="primary", disabled=uploaded is None)
-    if uploaded and process:
-        if uploaded.size > MAX_UPLOAD_BYTES:
-            st.error(f"That file is larger than the {LIMIT_MB} MB limit. Choose a smaller PDF.")
-        else:
-            result = None
-            with st.spinner("Reading pages and building the search index…"):
-                try:
-                    result = ingest_pdf(uploaded.name, uploaded.getvalue(), library_id)
-                except Exception as exc:
-                    st.error(str(exc))
-            if result:
-                st.session_state["flash"] = (
-                    f"{result['filename']} is ready: {plural(result['pages'], 'page')} "
-                    f"and {plural(result['chunks'], 'searchable section')}."
-                )
-                st.session_state["upload_nonce"] += 1
-                st.rerun()
+with action_column:
+    process = st.button("Add PDF", type="primary", disabled=uploaded is None, use_container_width=True)
 
-    st.markdown('<div class="section-title">Library</div>', unsafe_allow_html=True)
-    if documents:
-        rows = "".join(
-            '<div class="lib-row">'
-            f'<div class="lib-swatch" style="background:{spine_colour(d["filename"])}"></div>'
-            f'<div class="lib-name" title="{escape(str(d["filename"]))}">{escape(str(d["filename"]))}</div>'
-            f'<div class="lib-num">{int(d["page_count"] or 0)}</div>'
-            f'<div class="lib-num">{int(d["chunk_count"] or 0)}</div>'
-            f'<div class="lib-date">{escape(pretty_date(d["created_at"]))}</div>'
-            "</div>"
-            for d in documents
-        )
-        st.markdown(
-            '<div class="lib-head"><div></div><div>Document</div>'
-            '<div style="text-align:right">Pages</div><div style="text-align:right">Sections</div><div>Added</div></div>'
-            + rows,
-            unsafe_allow_html=True,
-        )
+if uploaded and process:
+    if uploaded.size > MAX_UPLOAD_BYTES:
+        st.error(f"That file is larger than the {LIMIT_MB} MB limit. Choose a smaller PDF.")
     else:
-        st.markdown(
-            '<div class="shelf-empty"><b>Your library is empty</b>'
-            "<span>Choose a PDF above and select Add to library.</span></div>",
-            unsafe_allow_html=True,
-        )
+        result = None
+        with st.spinner("Reading pages and building the search index…"):
+            try:
+                result = ingest_pdf(uploaded.name, uploaded.getvalue(), library_id)
+            except Exception as exc:
+                st.error(str(exc))
+        if result:
+            st.session_state["flash"] = f"{result['filename']} is ready to chat with."
+            st.session_state["upload_nonce"] += 1
+            st.rerun()
 
-# ----------------------------------------------------------------------------
-# Chat
-# ----------------------------------------------------------------------------
-else:
-    page_head("Chat with AI", "Choose one document to focus your answers, or search your complete library.")
+document_ids = [document["id"] for document in documents]
+all_documents_option = "__all_documents__"
+if document_ids and st.session_state.get("selected_document") not in document_ids + [all_documents_option]:
+    st.session_state["selected_document"] = document_ids[0]
 
-    document_ids = [document["id"] for document in documents]
-    all_documents_option = "__all_documents__"
-    if document_ids and st.session_state.get("selected_document") not in document_ids + [all_documents_option]:
-        st.session_state["selected_document"] = document_ids[0]
+if documents:
     selected_document = st.selectbox(
-        "Choose a document to chat with",
-        options=document_ids + [all_documents_option],
+        "Chat with", options=document_ids + [all_documents_option],
         format_func=lambda value: "All documents" if value == all_documents_option else next(
             document["filename"] for document in documents if document["id"] == value
-        ),
-        key="selected_document",
-        disabled=not documents,
+        ), key="selected_document",
     )
     selected_document_id = None if selected_document == all_documents_option else selected_document
+else:
+    selected_document_id = None
+    st.markdown(
+        '<div class="empty-chat"><b>Add a PDF to begin</b>'
+        '<span>Your documents stay together in this temporary library while you chat.</span></div>',
+        unsafe_allow_html=True,
+    )
 
-    question = st.chat_input("Ask your documents anything…", disabled=not documents)
-    if not question:
-        question = st.session_state.pop("pending_question", None)
-
-    history = list_messages(library_id)
-
-    if not documents:
-        st.markdown(
-            '<div class="empty-chat"><b>Add a PDF to start asking questions</b>'
-            "<span>Knowly can only answer from documents in your library.</span></div>",
-            unsafe_allow_html=True,
+history = list_messages(library_id)
+if documents and not history:
+    st.caption("Try one of these, or type your own question below.")
+    for suggestion in SUGGESTIONS:
+        st.button(
+            suggestion, key=f"suggest_{suggestion}",
+            on_click=lambda s=suggestion: st.session_state.update(pending_question=s),
         )
-        st.button("Add a PDF", type="primary", on_click=go, args=("My Documents",))
-    elif not history and not question:
-        st.caption("Try one of these, or type your own question below.")
-        for suggestion in SUGGESTIONS:
-            st.button(
-                suggestion,
-                key=f"suggest_{suggestion}",
-                on_click=lambda s=suggestion: st.session_state.update(pending_question=s),
-            )
 
-    for message in history:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
-            saved = json.loads(message["citations_json"] or "[]")
-            if saved:
-                st.markdown(sources_html(saved), unsafe_allow_html=True)
+for message in history:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+        saved = json.loads(message["citations_json"] or "[]")
+        if saved:
+            st.markdown(sources_html(saved), unsafe_allow_html=True)
 
-    if question:
-        add_message("user", question, library_id)
-        with st.chat_message("user"):
-            st.markdown(question)
-        with st.chat_message("assistant"):
-            with st.spinner("Searching your documents…"):
-                try:
-                    answer, citations = answer_question(question, library_id, selected_document_id)
-                    st.markdown(answer)
-                    if citations:
-                        st.markdown(sources_html(citations), unsafe_allow_html=True)
-                    add_message("assistant", answer, library_id, citations_json(citations))
-                except GeminiNotConfiguredError as exc:
-                    st.warning(str(exc))
-                except Exception as exc:
-                    st.error(str(exc))
+question = st.chat_input("Ask your documents anything…", disabled=not documents)
+if not question:
+    question = st.session_state.pop("pending_question", None)
+
+if question:
+    add_message("user", question, library_id)
+    with st.chat_message("user"):
+        st.markdown(question)
+    with st.chat_message("assistant"):
+        with st.spinner("Searching your documents…"):
+            try:
+                answer, citations = answer_question(question, library_id, selected_document_id)
+                st.markdown(answer)
+                if citations:
+                    st.markdown(sources_html(citations), unsafe_allow_html=True)
+                add_message("assistant", answer, library_id, citations_json(citations))
+            except GeminiNotConfiguredError as exc:
+                st.warning(str(exc))
+            except Exception as exc:
+                st.error(str(exc))
