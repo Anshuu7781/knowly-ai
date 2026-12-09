@@ -16,6 +16,7 @@ The first upload downloads the local embedding model. Files, the vector index, a
 ## MVP scope
 
 - PDF, DOCX, TXT, and Markdown validation and text extraction
+- OCR fallback for image-only PDF pages (English, up to 30 scanned pages per PDF)
 - Overlapping text chunks, local embeddings, and FAISS similarity search
 - Gemini answers constrained to retrieved passages
 - Page-level source cards and durable local chat history

@@ -97,6 +97,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visib
 /* ---------- Controls ---------- */
 [data-testid="stWidgetLabel"] p { font-family: var(--mono); font-size: .78rem; color: var(--muted); }
 [data-testid="stFileUploaderDropzone"] { position: relative; background: rgba(13, 20, 32, .8); border: 1px dashed #2b4263; border-radius: 10px; }
+[data-testid="stFileUploaderDropzoneInstructions"] { display: none; }
 [data-testid="stFileUploaderDropzone"]::before, [data-testid="stFileUploaderDropzone"]::after {
     content: ""; position: absolute; width: 14px; height: 14px; border: 0 solid var(--cyan); pointer-events: none; }
 [data-testid="stFileUploaderDropzone"]::before { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 10px; }
@@ -247,7 +248,7 @@ documents = list_documents(library_id)
 status_chip = (
     '<span class="chip live"><span class="dot"></span><b>ready</b></span>'
     if documents
-    else '<span class="chip"><span class="dot"></span><b>waiting for a PDF</b></span>'
+    else '<span class="chip"><span class="dot"></span><b>waiting for a file</b></span>'
 )
 
 st.markdown(
@@ -258,7 +259,7 @@ st.markdown(
     f'<span class="chip">documents <b>{len(documents)}</b></span>'
     '</div></div>'
     '<div class="hero"><h1>Chat with your documents.</h1>'
-    f'<p>Add PDFs, Word, text, or Markdown files up to {LIMIT_MB} MB, then ask anything.</p></div>',
+    f'<p>Upload a file up to {LIMIT_MB} MB, then ask anything.</p></div>',
     unsafe_allow_html=True,
 )
 
@@ -269,15 +270,15 @@ if flash:
 upload_column, action_column = st.columns([4, 1], vertical_alignment="bottom")
 with upload_column:
     uploaded = st.file_uploader(
-        "Add a document to your library", type=["pdf", "docx", "txt", "md"],
+        "Upload a file", type=["pdf", "docx", "txt", "md"],
         key=f"uploader_{st.session_state['upload_nonce']}"
     )
 with action_column:
-    process = st.button("Add file", type="primary", disabled=uploaded is None, use_container_width=True)
+    process = st.button("Upload file", type="primary", disabled=uploaded is None, use_container_width=True)
 
 if uploaded and process:
     if uploaded.size > MAX_UPLOAD_BYTES:
-        st.error(f"That file is larger than the {LIMIT_MB} MB limit. Choose a smaller PDF.")
+        st.error(f"That file is larger than the {LIMIT_MB} MB limit. Choose a smaller file.")
     else:
         result = None
         with st.spinner("Reading pages and building the search index…"):
@@ -306,8 +307,8 @@ if documents:
 else:
     selected_document_id = None
     st.markdown(
-        '<div class="empty-chat"><b>Add a document to begin</b>'
-        '<span>PDF, Word, text, and Markdown files are supported.</span></div>',
+        '<div class="empty-chat"><b>Upload a file to begin</b>'
+        '<span>Select a file above, then start asking questions.</span></div>',
         unsafe_allow_html=True,
     )
 
