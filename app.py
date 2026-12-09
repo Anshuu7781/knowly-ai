@@ -8,7 +8,7 @@ from html import escape
 import streamlit as st
 from config import MAX_UPLOAD_BYTES
 from src.database.db import initialise_database, list_documents, add_message, list_messages
-from src.services import ingest_pdf
+from src.services import ingest_document
 from src.rag.pipeline import answer_question, citations_json
 from src.llm.gemini_client import GeminiNotConfiguredError
 
@@ -258,7 +258,7 @@ st.markdown(
     f'<span class="chip">documents <b>{len(documents)}</b></span>'
     '</div></div>'
     '<div class="hero"><h1>Chat with your documents.</h1>'
-    f'<p>Add text-based PDFs up to {LIMIT_MB} MB, choose a document, and ask anything.</p></div>',
+    f'<p>Add PDFs, Word, text, or Markdown files up to {LIMIT_MB} MB, then ask anything.</p></div>',
     unsafe_allow_html=True,
 )
 
@@ -269,10 +269,11 @@ if flash:
 upload_column, action_column = st.columns([4, 1], vertical_alignment="bottom")
 with upload_column:
     uploaded = st.file_uploader(
-        "Add a PDF to your library", type=["pdf"], key=f"uploader_{st.session_state['upload_nonce']}"
+        "Add a document to your library", type=["pdf", "docx", "txt", "md"],
+        key=f"uploader_{st.session_state['upload_nonce']}"
     )
 with action_column:
-    process = st.button("Add PDF", type="primary", disabled=uploaded is None, use_container_width=True)
+    process = st.button("Add file", type="primary", disabled=uploaded is None, use_container_width=True)
 
 if uploaded and process:
     if uploaded.size > MAX_UPLOAD_BYTES:
@@ -281,7 +282,7 @@ if uploaded and process:
         result = None
         with st.spinner("Reading pages and building the search index…"):
             try:
-                result = ingest_pdf(uploaded.name, uploaded.getvalue(), library_id)
+                result = ingest_document(uploaded.name, uploaded.getvalue(), library_id)
             except Exception as exc:
                 st.error(str(exc))
         if result:
@@ -305,8 +306,8 @@ if documents:
 else:
     selected_document_id = None
     st.markdown(
-        '<div class="empty-chat"><b>Add a PDF to begin</b>'
-        '<span>Your documents stay together in this temporary library while you chat.</span></div>',
+        '<div class="empty-chat"><b>Add a document to begin</b>'
+        '<span>PDF, Word, text, and Markdown files are supported.</span></div>',
         unsafe_allow_html=True,
     )
 

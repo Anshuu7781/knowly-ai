@@ -1,6 +1,6 @@
 # Knowly AI
 
-A local-first personal knowledge assistant for chatting with your PDF documents. It extracts text by page, builds semantic embeddings with Sentence Transformers + FAISS, and generates source-grounded Gemini answers with page citations.
+A local-first personal knowledge assistant for chatting with PDF, Word, text, and Markdown documents. It extracts text, builds semantic embeddings with Sentence Transformers + FAISS, and generates source-grounded Gemini answers with citations.
 
 ## Quick start
 
@@ -15,7 +15,7 @@ The first upload downloads the local embedding model. Files, the vector index, a
 
 ## MVP scope
 
-- PDF validation and text extraction with page metadata
+- PDF, DOCX, TXT, and Markdown validation and text extraction
 - Overlapping text chunks, local embeddings, and FAISS similarity search
 - Gemini answers constrained to retrieved passages
 - Page-level source cards and durable local chat history
