@@ -1,36 +1,105 @@
 # Knowly AI
 
-A local-first personal knowledge assistant for chatting with PDF, Word, text, and Markdown documents. It extracts text, builds semantic embeddings with Sentence Transformers + FAISS, and generates source-grounded Gemini answers with citations.
+> Upload a document. Ask a question. Get a grounded answer.
 
-## Quick start
+Knowly AI is a document-chat application that turns personal files into a searchable knowledge library. Upload a supported file, select it, and ask questions in natural language. Knowly extracts the text, prepares it for retrieval, and uses Gemini to create answers grounded in the selected document.
 
-1. Install Python 3.11 or 3.12, then create and activate a virtual environment: `py -3.12 -m venv .venv`
-2. Install dependencies: `.venv\\Scripts\\pip install -r requirements.txt`
-3. Copy `.env.example` to `.env`, then set `GEMINI_API_KEY`.
-4. Run: `.venv\\Scripts\\streamlit run app.py`
+![Knowly AI upload and chat interface](assets/screenshots/knowly-ai-home.png)
 
-The first upload downloads the local embedding model. Files, the vector index, and the SQLite database stay in `data/` and are ignored by Git.
+## What you can do
 
-`GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`; you can override it in `.env` with another model available to your Gemini API project.
+- Upload PDF, Word, text, and Markdown files up to 20 MB.
+- Ask questions about one selected document using its complete extracted text.
+- Search across all uploaded documents when you choose **All documents**.
+- Read scanned English PDFs with automatic OCR support.
+- See the document name that supports each answer.
 
-## MVP scope
+## How it works
 
-- PDF, DOCX, TXT, and Markdown validation and text extraction
-- OCR fallback for image-only PDF pages (English, up to 30 scanned pages per PDF)
-- Overlapping text chunks, local embeddings, and FAISS similarity search
-- Gemini answers constrained to retrieved passages
-- Page-level source cards and durable local chat history
-- Clear messages for empty/scanned PDFs, duplicate uploads, oversized files, absent API keys, and LLM failures
-- Per-browser-session document, vector-index, and chat-history isolation for shared deployments
+```text
+Upload file → Extract text / OCR → Chunk and embed → Store in FAISS → Ask a question → Gemini answer
+```
 
-## Deployment privacy note
+When one document is selected, Knowly sends its full extracted text to Gemini for the answer. In **All documents** mode, Knowly uses semantic search to find the most relevant passages across the library before generating an answer.
 
-Each visitor receives an isolated temporary library, so documents and conversations are not shown to other visitors in the app. The deployed app still sends retrieved passages to Gemini to answer questions and uses temporary server storage, which may be cleared on a restart. Do not upload highly sensitive documents to a public demo. A production release needs authentication plus per-user managed storage and a database.
+## Technology
 
-## Project layout
+| Area | Tools |
+| --- | --- |
+| Interface | Streamlit |
+| Document extraction | PyMuPDF, python-docx |
+| OCR for scanned PDFs | Tesseract, pytesseract, Pillow |
+| Embeddings | Sentence Transformers |
+| Similarity search | FAISS |
+| Generative AI | Gemini API |
+| Local metadata and chat history | SQLite |
 
-`src/document_processing` handles PDF ingestion; `src/embeddings` and `src/vector_database` perform retrieval; `src/llm` and `src/rag` produce grounded responses; `src/database` persists local state.
+## Run locally
+
+### 1. Create an environment
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
+```
+
+### 2. Configure Gemini
+
+Copy `.env.example` to `.env` and add your key:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+### 3. Start Knowly
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Open the local URL displayed by Streamlit, usually `http://localhost:8501`.
+
+## Using scanned PDFs
+
+Knowly first uses normal PDF text extraction. If a page is image-only, it automatically falls back to English OCR. To keep the public app responsive, OCR is limited to 30 scanned pages per PDF. Clear, high-resolution scans work best.
+
+For Streamlit Community Cloud, `packages.txt` installs the Tesseract engine during deployment.
+
+## Project structure
+
+```text
+app.py                         # Single-page Streamlit experience
+src/document_processing/       # PDF, DOCX, TXT, MD extraction and OCR
+src/embeddings/                # Embedding model integration
+src/vector_database/           # FAISS index and retrieval
+src/rag/                       # Context construction and citations
+src/llm/                       # Gemini client and prompts
+src/database/                  # SQLite document and message metadata
+tests/                         # Unit tests
+```
+
+## Privacy and deployment notes
+
+- A browser session receives an isolated temporary library, chat history, and FAISS index.
+- Files and indexes on Streamlit Community Cloud are temporary and can be removed when the app restarts.
+- Retrieved document text is sent to Gemini to generate answers.
+- Do not upload highly sensitive information to a public demo. A production release should add user authentication, durable per-user cloud storage, and a managed database.
 
 ## Tests
 
-Run `python -m unittest discover -s tests`.
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+```
+
+## Roadmap
+
+- Document deletion and library management
+- Multi-language OCR
+- Conversation-level document filtering
+- User accounts and persistent cloud storage
+- Study tools: summaries, flashcards, and MCQ generation
+
+---
+
+Built as a personal knowledge assistant project using Python, Streamlit, FAISS, Sentence Transformers, Tesseract OCR, and Gemini.
